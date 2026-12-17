@@ -1,0 +1,23 @@
+
+{
+    "columns": 3,
+    "pages": [
+        {
+            "name": "Main",
+            "buttons": [
+                {"label": "Launch App", "method": "POST", "endpoint": "/apps/launch"},
+                {"label": "Volume Up", "method": "POST", "endpoint": "/audio/volume/up"},
+                {"label": "Volume Down", "method": "POST", "endpoint": "/audio/volume/down"},
+                {"label": "Discord", "method": "POST", "endpoint": "/apps/discord/launch"},
+                {"label": "Media", "method": "POST", "endpoint": "/media/play"},
+                {"label": "System Info", "method": "GET", "endpoint": "/system/status"},
+                {"label": "Browser", "method": "POST", "endpoint": "/apps/browser/launch"},
+                {"label": "Mute", "method": "POST", "endpoint": "/audio/mute"},
+                {"label": "Settings", "method": "GET", "endpoint": "/system/settings"},
+                {"label": "Music", "method": "POST", "endpoint": "/media/music"},
+                {"label": "Screenshot", "method": "POST", "endpoint": "/system/screenshot"},
+                {"label": "Custom Script", "method": "POST", "endpoint": "/scripts/custom"}
+            ]
+        }
+    ]
+}
