@@ -46,9 +46,17 @@ page1_layout = QVBoxLayout()
 page1.setLayout(page1_layout)
 page2 = QWidget()
 page2_layout = QVBoxLayout()
-Page2.setLayout(page2_layout)
-page2_label = QLabel("Welcome to Page 2")
+page2.setLayout(page2_layout)
+page2_label = QLabel("Page 2")
 page2_layout.addWidget(page2_label)
+back_button = QPushButton("Back to Page 1")
+back_button.setMinimumHeight(40)
+
+back_button.clicked.connect(
+    lambda: pages.setCurrentIndex(0)
+)
+
+page2_layout.addWidget(back_button)
 pages.addWidget(page1)
 pages.addWidget(page2)
 main_layout.addWidget(pages)
@@ -85,6 +93,14 @@ for index, button_config in enumerate(buttons):
 
 page1_layout.addWidget(header, 0)
 page1_layout.addLayout(grid, 1)
+next_page_button = QPushButton("Next Page")
+next_page_button.setMinimumHeight(40)
+
+next_page_button.clicked.connect(
+    lambda: pages.setCurrentIndex(1)
+)
+
+page1_layout.addWidget(next_page_button)
 
 window.setStyleSheet("""
 	QWidget {
