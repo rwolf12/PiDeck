@@ -2,6 +2,7 @@ import sys
 import json
 
 from pathlib import Path
+from PySide6.QtCore import Qt, QEvent
 from PySide6.QtWidgets import (
 	QApplication, 
 	QWidget,
@@ -10,13 +11,46 @@ from PySide6.QtWidgets import (
 	QVBoxLayout,
 	QGridLayout,
 	QSizePolicy,
-	QStackedWidget
+	QStackedWidget,
+	QHBoxLayout,
 )
 
 config_path = Path(__file__).parent / "config" / "buttons.json"
 
 with open(config_path, "r") as config_file:
     config = json.load(config_file)
+
+# Swipe-enabled page container
+
+class SwipeStackedWidget(QStackedWidget):
+    def __init__(self):
+        super().__init__()
+        self.swipe_start = None
+
+    def eventFilter(self, watched, event):
+        if event.type() == QEvent.Type.MouseButtonPress:
+            self.swipe_start = event.globalPosition().toPoint()
+
+        elif event.type() == QEvent.Type.MouseButtonRelease:
+            if self.swipe_start is not None:
+                swipe_end = event.globalPosition().toPoint()
+                distance = swipe_end.x() - self.swipe_start.x()
+
+                if abs(distance) > 100:
+                    if distance < 0:
+                        self.setCurrentIndex(
+                            min(self.currentIndex() + 1, self.count() - 1)
+                        )
+                    else:
+                        self.setCurrentIndex(
+                            max(self.currentIndex() - 1, 0)
+                        )
+
+                self.swipe_start = None
+
+        return super().eventFilter(watched, event)
+    
+# Main window
 
 app = QApplication(sys.argv)
 
@@ -26,86 +60,124 @@ window.setWindowTitle("PiDeck")
 main_layout = QVBoxLayout()
 main_layout.setContentsMargins(15, 15, 15, 15)
 main_layout.setSpacing(10)
+
 window.setLayout(main_layout)
 
-pages = QStackedWidget()
+# Header
 
 header = QLabel("PiDeck")
+
 header.setSizePolicy(
-	QSizePolicy.Policy.Preferred,
-	QSizePolicy.Policy.Fixed
+    QSizePolicy.Policy.Preferred,
+    QSizePolicy.Policy.Fixed
 )
+
 header.setStyleSheet("""
-	font-size: 28px;
-	font-weight: bold;
-	color: white;
+    font-size: 28px;
+    font-weight: bold;
+    color: white;
 """)
 
-page1 = QWidget()
-page1_layout = QVBoxLayout()
-page1.setLayout(page1_layout)
-page2 = QWidget()
-page2_layout = QVBoxLayout()
-page2.setLayout(page2_layout)
-page2_label = QLabel("Page 2")
-page2_layout.addWidget(page2_label)
-back_button = QPushButton("Back to Page 1")
-back_button.setMinimumHeight(40)
+main_layout.addWidget(header)
 
-back_button.clicked.connect(
-    lambda: pages.setCurrentIndex(0)
-)
+# Pages
 
-page2_layout.addWidget(back_button)
-pages.addWidget(page1)
-pages.addWidget(page2)
+pages = SwipeStackedWidget()
+
+columns = config["columns"]
+
+for page_config in config["pages"]:
+    page = QWidget()
+    page_layout = QGridLayout()
+
+    page_layout.setSpacing(12)
+
+    for index, button_config in enumerate(page_config["buttons"]):
+        button = QPushButton(button_config["label"])
+        button.setMinimumSize(100, 100)
+
+        button.setStyleSheet("""
+            QPushButton {
+                background-color: #292d36;
+                color: white;
+                font-size: 18px;
+                border: 2px solid #424754;
+                border-radius: 12px;
+            }
+
+            QPushButton:pressed {
+                background-color: #454e60;
+                border: 2px solid #69758a;
+            }
+        """)
+
+        row = index // columns
+        column = index % columns
+
+        page_layout.addWidget(button, row, column)
+
+    page.setLayout(page_layout)
+    page.installEventFilter(pages)
+    for child in page.findChildren(QWidget):
+        child.installEventFilter(pages)
+    
+    pages.addWidget(page)
+
 main_layout.addWidget(pages)
 
-grid = QGridLayout()
+# page indicators
 
-grid.setSpacing(12)
-columns = config["columns"]
-buttons = config["pages"][0]["buttons"]
+indicator_layout = QHBoxLayout()
+indicator_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-for index, button_config in enumerate(buttons):
-	button = QPushButton(button_config["label"])
-	button.setMinimumSize(100,100)
+main_layout.addLayout(indicator_layout)
 
-	button.setStyleSheet("""
-		QPushButton {
-			background-color: #292d36;
-			color: white;
-        		font-size: 18px;
-        		border: 2px solid #424754;
-        		border-radius: 12px;
-    		}
+indicator_buttons = []
+for index in range(pages.count()):
+    indicator = QPushButton()
+    indicator.setFixedSize(12,12)
+    
+    indicator.setStyleSheet("""
+        QPushButton {
+            background-color: #69758a;
+            border: none;
+            border-radius: 6px;
+        }
+    """)
+    
+    indicator.clicked.connect(
+        lambda checked=False, i=index: pages.setCurrentIndex(i)
+    )
+    
+    indicator_layout.addWidget(indicator)
+    indicator_buttons.append(indicator)
 
-    		QPushButton:pressed {
-        		background-color: #454e60;
-        		border: 2px solid #69758a;
-    		}
-	""")
+# Update page indicators
 
-	row = index // columns
-	column = index % columns
+def update_indicators(current_index):
+    for index, indicator in enumerate(indicator_buttons):
+        if index == current_index:
+            indicator.setStyleSheet("""
+                background-color: #ffffff;
+                border: none;
+                border-radius: 6px;
+            """)
+        else:
+            indicator.setStyleSheet("""
+                background-color: #69758a;
+                border: none;
+                border-radius: 6px;
+            """)
+            
+pages.currentChanged.connect(update_indicators)
+update_indicators(pages.currentIndex())
 
-	grid.addWidget(button, row, column)
-
-page1_layout.addWidget(header, 0)
-page1_layout.addLayout(grid, 1)
-next_page_button = QPushButton("Next Page")
-next_page_button.setMinimumHeight(40)
-
-next_page_button.clicked.connect(
-    lambda: pages.setCurrentIndex(1)
-)
-
-page1_layout.addWidget(next_page_button)
+# Window styling and launch
 
 window.setStyleSheet("""
-	QWidget {
-		background-color: #171a21;
-	}
+    QWidget {
+        background-color: #171a21;
+    }
 """)
 
 window.showFullScreen()
