@@ -86,6 +86,11 @@ pages = SwipeStackedWidget()
 
 columns = config["columns"]
 
+def make_handler(method, endpoint):
+    def handler():
+        print(f"{method} {endpoint}")
+    return handler
+
 for page_config in config["pages"]:
     page = QWidget()
     page_layout = QGridLayout()
@@ -94,6 +99,9 @@ for page_config in config["pages"]:
 
     for index, button_config in enumerate(page_config["buttons"]):
         button = QPushButton(button_config["label"])
+        button.clicked.connect(
+            make_handler(button_config["method"], button_config["endpoint"])
+        )
         button.setMinimumSize(100, 100)
 
         button.setStyleSheet("""
