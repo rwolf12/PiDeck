@@ -4,7 +4,7 @@ from fastapi import FastAPI, Depends, Header, HTTPException
 
 app = FastAPI()
 
-TOKEN = os.environ.get("PIDECK_TOKEN")
+TOKEN = os.environ.get("PIDECK_TOKEN","").strip()
 if not TOKEN:
     raise RuntimeError("PIDECK_TOKEN is not set")
 

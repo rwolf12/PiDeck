@@ -14,6 +14,9 @@ from PySide6.QtWidgets import (
 	QStackedWidget,
 	QHBoxLayout,
 )
+from command_client import CommandClient
+
+BASE_URL = "http://127.0.0.1:8000"   # change to the Windows PC's IP later
 
 config_path = Path(__file__).parent / "config" / "buttons.json"
 
@@ -54,6 +57,11 @@ class SwipeStackedWidget(QStackedWidget):
 
 app = QApplication(sys.argv)
 
+client = CommandClient(BASE_URL)
+client.finished.connect(
+    lambda endpoint, ok, msg: print(f"{endpoint}: {'OK' if ok else 'FAILED'} ({msg})")
+)
+
 window = QWidget()
 window.setWindowTitle("PiDeck")
 
@@ -88,7 +96,7 @@ columns = config["columns"]
 
 def make_handler(method, endpoint):
     def handler():
-        print(f"{method} {endpoint}")
+        client.send(method, endpoint)
     return handler
 
 for page_config in config["pages"]:
