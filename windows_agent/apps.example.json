@@ -1,0 +1,13 @@
+{
+    "calculator": {
+        "path": "calc.exe"
+    },
+    "browser": {
+        "path": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+        "args": ["https://www.google.com"]
+    },
+    "discord": {
+        "path": "%LOCALAPPDATA%\\Discord\\Update.exe",
+        "args": ["--processStart", "Discord.exe"]
+    }
+}
